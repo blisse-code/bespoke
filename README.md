@@ -1,5 +1,7 @@
 # Bespoke
 
+> **Now part of [Kosha](https://github.com/blisse-code/kosha)**, a collection of agent skills for running real design projects with AI. This repo stays the home of `bespoke`, and Kosha ships a pinned copy of it. Install just this skill with `npx kosha-skills add bespoke`, or the whole collection with `npx kosha-skills add --all`.
+
 A portable agent skill that builds writing from a specific person's real voice, grounded in four established, independent bodies of research rather than a fixed list of banned phrases:
 
 - **Stylometry and authorship attribution** for what an individual's actual linguistic fingerprint consists of (function words, sentence-length variance, recurring phrase patterns), the same class of evidence used in forensic authorship analysis since the statistical study of the disputed Federalist Papers.
