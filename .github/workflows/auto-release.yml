@@ -1,0 +1,43 @@
+name: auto-release
+
+# A merge to main that changes the version in `.claude-plugin/plugin.json` publishes release v<version>,
+# with the matching "## <version>" section of `references/changelog.md` as its notes. A version that
+# already has a release is skipped. (Every repo ships versioned releases, 10 Dec 2026.)
+on:
+  push:
+    branches: [main]
+    paths: [".claude-plugin/plugin.json", ".github/workflows/auto-release.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version and notes
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(jq -r .version .claude-plugin/plugin.json)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v already released"; echo "exists=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Section headed "## <version>" or "## v<version>", optionally followed by a space and more text.
+          awk -v v="$v" 'function hit(s){return index($0,s)==1 && (length($0)==length(s) || substr($0,length(s)+1,1)==" ")}
+            hit("## " v) || hit("## v" v) {p=1; next} /^## /{p=0} p' "references/changelog.md" > notes.md
+          [ -s notes.md ] || { echo "::error::references/changelog.md has no '## $v' section"; exit 1; }
+      - uses: actions/setup-python@v5
+        if: steps.v.outputs.exists != '1'
+        with:
+          python-version: "3.12"
+      - name: Validate package (same check as validate.yml)
+        if: steps.v.outputs.exists != '1'
+        run: python3 scripts/validate_package.py
+      - name: Publish the release
+        if: steps.v.outputs.exists != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: gh release create "v$V" --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md --latest
